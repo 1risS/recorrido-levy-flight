@@ -109,6 +109,9 @@ async function processAudioAndGenerateTarget () {
     const audioBlob = new Blob(audioChunks, { type: 'audio/wav' })
     console.log('Created audio blob:', audioBlob.size, 'bytes')
 
+    // Download the audio file
+    downloadAudioFile(audioBlob)
+
     const arrayBuffer = await audioBlob.arrayBuffer()
     console.log('Got array buffer:', arrayBuffer.byteLength, 'bytes')
 
@@ -291,6 +294,54 @@ function updateParametersFromAudio (features) {
   document.getElementById('noiseFloor').value = features.noiseFloor
 
   console.log('Updated parameters from audio:', features)
+}
+
+/**
+ * Downloads the recorded audio file
+ * @param {Blob} audioBlob - The audio blob to download
+ */
+function downloadAudioFile (audioBlob) {
+  try {
+    // Generate filename with timestamp
+    const now = new Date()
+    const timestamp = now.toISOString().replace(/[:.]/g, '-').slice(0, -5) // YYYY-MM-DDTHH-MM-SS
+    const filename = `recorrido-audio-${timestamp}.wav`
+
+    // Create download link
+    const url = URL.createObjectURL(audioBlob)
+    const downloadLink = document.createElement('a')
+    downloadLink.href = url
+    downloadLink.download = filename
+    downloadLink.style.display = 'none'
+
+    // Add to document, click, and remove
+    document.body.appendChild(downloadLink)
+    downloadLink.click()
+    document.body.removeChild(downloadLink)
+
+    // Clean up the URL object
+    setTimeout(() => {
+      URL.revokeObjectURL(url)
+    }, 1000)
+
+    console.log(`Audio downloaded as: ${filename}`)
+
+    // Show download confirmation in UI
+    const statusElement = document.getElementById('recordingStatus')
+    const originalText = statusElement.textContent
+    statusElement.textContent = `📁 Audio descargado: ${filename}`
+
+    // Restore original status after 3 seconds
+    setTimeout(() => {
+      if (statusElement.textContent.includes('📁 Audio descargado:')) {
+        statusElement.textContent = originalText
+      }
+    }, 3000)
+  } catch (error) {
+    console.error('Error downloading audio file:', error)
+    document.getElementById('recordingStatus').textContent =
+      'Error descargando audio: ' + error.message
+  }
 }
 
 /**
