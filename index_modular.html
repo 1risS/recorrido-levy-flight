@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="es">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Mapeador de Audio con Atractor de Lorenz</title>
+
+    <!-- Leaflet CSS -->
+    <link
+      rel="stylesheet"
+      href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+      crossorigin=""
+    />
+
+    <!-- Leaflet JavaScript -->
+    <script
+      src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+      integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+      crossorigin=""
+    ></script>
+
+    <!-- Main Styles -->
+    <link rel="stylesheet" href="css/styles.css" />
+  </head>
+
+  <body>
+    <!-- Mobile-only floating controls -->
+    <div class="mobile-controls">
+      <div class="button-row">
+        <button
+          id="mobileRecordBtn"
+          style="
+            flex: 1;
+            background: #ff4444;
+            border-color: #ff4444;
+            font-weight: bold;
+            padding: 12px;
+          "
+        >
+          🎙️ Iniciar Recorrido
+        </button>
+        <button
+          id="mobileSimulationBtn"
+          style="
+            flex: 0 0 auto;
+            background: rgba(0, 136, 255, 0.2);
+            border-color: #0088ff;
+          "
+        >
+          🤖 Sim
+        </button>
+      </div>
+
+      <div class="state-display">
+        <div>
+          <strong>Estado:</strong>
+          <span id="mobileCurrentState">Listo para comenzar</span>
+        </div>
+        <div id="distanceToTargetMobile" style="display: none">
+          <strong>Distancia:</strong> <span id="targetDistanceMobile">0</span>m
+        </div>
+        <div>
+          <strong>GPS:</strong> <span id="mobileGpsStatus">Esperando...</span>
+        </div>
+      </div>
+
+      <div
+        id="recordingProgressMobile"
+        style="
+          width: 100%;
+          height: 4px;
+          background: rgba(255, 255, 255, 0.2);
+          margin-top: 10px;
+          border-radius: 2px;
+          overflow: hidden;
+          display: none;
+        "
+      >
+        <div
+          id="progressBarMobile"
+          style="
+            width: 0%;
+            height: 100%;
+            background: #ff4444;
+            transition: width 0.1s;
+          "
+        ></div>
+      </div>
+      <span
+        id="recordingStatusMobile"
+        style="font-size: 12px; color: #ffaa00"
+      ></span>
+    </div>
+
+    <div class="container">
+      <!-- Left Panel: Audio Controls -->
+      <div class="panel visualization">
+        <h2>Centro de Control de Audio</h2>
+        <div class="controls">
+          <div
+            class="audio-controls"
+            style="
+              margin-bottom: 20px;
+              padding: 15px;
+              background: rgba(255, 68, 68, 0.1);
+              border-radius: 6px;
+            "
+          >
+            <button
+              id="recordBtn"
+              style="
+                background: #ff4444;
+                border-color: #ff4444;
+                font-weight: bold;
+                padding: 12px 20px;
+              "
+            >
+              🎙️ Iniciar Recorrido
+            </button>
+            <span
+              id="recordingStatus"
+              style="margin-left: 15px; font-weight: bold"
+            ></span>
+            <div
+              id="recordingProgress"
+              style="
+                width: 100%;
+                height: 4px;
+                background: rgba(255, 255, 255, 0.2);
+                margin-top: 10px;
+                border-radius: 2px;
+                overflow: hidden;
+              "
+            >
+              <div
+                id="progressBar"
+                style="
+                  width: 0%;
+                  height: 100%;
+                  background: #ff4444;
+                  transition: width 0.1s;
+                "
+              ></div>
+            </div>
+
+            <div
+              id="appStateDisplay"
+              style="
+                margin-top: 10px;
+                padding: 8px;
+                background: rgba(0, 0, 0, 0.3);
+                border-radius: 4px;
+              "
+            >
+              <div>
+                <strong>Estado:</strong>
+                <span id="currentState">Listo para comenzar</span>
+              </div>
+              <div id="distanceToTarget" style="display: none">
+                <strong>Distancia al objetivo:</strong>
+                <span id="targetDistance">0</span>m
+              </div>
+              <div>
+                <strong>Estado GPS:</strong>
+                <span id="gpsStatus">Esperando...</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <label>Centroide Espectral (Hz):</label>
+            <input
+              type="range"
+              id="spectralCentroid"
+              min="200"
+              max="8000"
+              value="1500"
+              disabled
+            />
+            <span class="value" id="centroidValue">1500</span>
+          </div>
+
+          <div class="slider-group">
+            <label>Rango Dinámico (dB):</label>
+            <input
+              type="range"
+              id="dynamicRange"
+              min="10"
+              max="80"
+              value="40"
+              disabled
+            />
+            <span class="value" id="rangeValue">40</span>
+          </div>
+
+          <div class="slider-group">
+            <label>Contenido Armónico:</label>
+            <input
+              type="range"
+              id="harmonicContent"
+              min="0"
+              max="100"
+              value="50"
+              disabled
+            />
+            <span class="value" id="harmonicValue">50</span>
+          </div>
+
+          <div class="slider-group">
+            <label>Piso de Ruido (dB):</label>
+            <input
+              type="range"
+              id="noiseFloor"
+              min="-60"
+              max="-10"
+              value="-30"
+              disabled
+            />
+            <span class="value" id="noiseValue">-30</span>
+          </div>
+
+          <div class="slider-group">
+            <label>Tamaño Máximo de Paso (m):</label>
+            <input
+              type="range"
+              id="maxStepSize"
+              min="5"
+              max="500"
+              value="500"
+            />
+            <span class="value" id="maxStepValue">500</span>
+          </div>
+
+          <!-- Lévy Flight Parameter Display -->
+          <div
+            style="
+              margin-top: 20px;
+              padding: 10px;
+              background: rgba(0, 255, 136, 0.1);
+              border-radius: 6px;
+            "
+          >
+            <div style="font-weight: bold; color: #00ff88; margin-bottom: 10px">
+              Parámetros del Vuelo de Lévy:
+            </div>
+            <div style="font-family: monospace; font-size: 12px">
+              <div>
+                α (Alfa): <span id="alphaDisplay">1.5</span> - distribución del
+                tamaño de paso
+              </div>
+              <div>
+                β (Beta): <span id="betaDisplay">50</span> - escala de vuelo
+              </div>
+              <div>
+                θ (Theta): <span id="thetaDisplay">0.0</span> - sesgo
+                direccional
+              </div>
+              <div>
+                μ (Mu): <span id="muDisplay">0.8</span> - factor de momentum
+              </div>
+            </div>
+          </div>
+
+          <button onclick="enableManualMode()">Modo Manual</button>
+          <button onclick="resetAttractor()">Reiniciar Trayectoria</button>
+          <button onclick="toggleAnimation()">Pausar/Reproducir</button>
+          <button
+            id="simulationBtn"
+            style="background: rgba(0, 136, 255, 0.2); border-color: #0088ff"
+          >
+            🤖 Modo Simulación
+          </button>
+          <button
+            onclick="exportGPX()"
+            style="background: rgba(255, 136, 0, 0.2); border-color: #ff8800"
+          >
+            📍 Exportar GPX
+          </button>
+
+          <div
+            id="simulationControls"
+            style="
+              display: none;
+              margin-top: 15px;
+              padding: 10px;
+              background: rgba(0, 136, 255, 0.1);
+              border-radius: 6px;
+            "
+          >
+            <div style="margin-bottom: 10px; font-weight: bold; color: #0088ff">
+              Controles de Simulación:
+            </div>
+            <div class="slider-group" style="margin: 8px 0">
+              <label style="min-width: 120px">Velocidad (m/s):</label>
+              <input
+                type="range"
+                id="simulationSpeed"
+                min="0.5"
+                max="50"
+                value="1"
+                step="0.1"
+                onchange="updateSimulationSpeed()"
+              />
+              <span class="value" id="speedValue">1.0</span>
+            </div>
+            <div style="font-size: 12px; color: #aaa">
+              Simula caminar hacia el objetivo a velocidad constante
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Hidden Middle Panel: Lévy Flight Visualization -->
+      <div class="panel visualization" style="display: none">
+        <!-- Hidden Neighborhood Coordinate Mapping -->
+        <div style="display: none">
+          <h2>Mapeo de Coordenadas del Vecindario</h2>
+          <canvas id="mapCanvas" width="400" height="400"></canvas>
+
+          <div class="coordinate-display">
+            <div>Estado del Recorrido:</div>
+            <div>
+              • Ubicación Actual: <span id="currentGPS">Obteniendo GPS...</span>
+            </div>
+            <div>
+              • Ubicación Objetivo: <span id="targetGPS">Sin establecer</span>
+            </div>
+            <div>
+              • Distancia al Objetivo: <span id="distanceToTarget">-</span>
+            </div>
+            <div>
+              • Distancia Total Caminada: <span id="totalWalked">0</span>m
+            </div>
+            <br />
+            <div>Análisis de Audio:</div>
+            <div>• Centroide: <span id="currentCentroid">1500</span> Hz</div>
+            <div>• Rango: <span id="currentRange">40</span> dB</div>
+            <div>• Armónico: <span id="currentHarmonic">50</span>%</div>
+            <div>• Ruido: <span id="currentNoise">-30</span> dB</div>
+            <br />
+            <div class="current-position">
+              Progreso del Recorrido:
+              <span id="journeyProgress">No iniciado</span>
+            </div>
+          </div>
+
+          <div class="info">
+            <strong>Navegación del Mundo Real:</strong><br />
+            • Convierte vuelo de Lévy matemático → coordenadas GPS<br />
+            • Punto rojo = tu centro base<br />
+            • Círculo verde = radio caminable de 500m<br />
+            • Rastro cian = trayectoria por el vecindario<br />
+            • Cada 20 pasos matemáticos → 1 objetivo de caminata<br /><br />
+            <strong>Conexión:</strong> El lienzo izquierdo (matemáticas) impulsa
+            el lienzo derecho (mundo real). El audio remodela el vuelo, creando
+            rutas de exploración únicas.
+          </div>
+        </div>
+
+        <!-- Hidden Lévy Flight Visualization -->
+        <div style="display: none">
+          <h2>Parámetros de Audio → Sistema de Vuelo de Lévy</h2>
+          <canvas id="levyCanvas" width="400" height="400"></canvas>
+
+          <div class="info">
+            <strong>Parámetros del Vuelo de Lévy:</strong><br />
+            α (alfa) = f(centroide espectral) - distribución del tamaño de
+            paso<br />
+            β (beta) = f(rango dinámico) - escala de vuelo<br />
+            θ (theta) = f(contenido armónico) - sesgo direccional<br />
+            μ (mu) = f(piso de ruido) - factor de momentum<br /><br />
+            <strong>Visualización:</strong> Espacio matemático donde opera el
+            algoritmo. Los saltos grandes aparecen en rojo, los pasos pequeños
+            en verde. Se reinicia automáticamente al centro cuando está fuera de
+            límites.
+          </div>
+        </div>
+      </div>
+
+      <!-- Right Panel: Live OpenStreetMap -->
+      <div class="panel map-panel">
+        <h2>Vista de OpenStreetMap en Vivo</h2>
+        <div id="leafletMap"></div>
+
+        <div class="coordinate-display legend-info">
+          <div>Mapa del Recorrido:</div>
+          <div>• Cuadrado rojo: Base de origen</div>
+          <div>• Círculo amarillo: Destino objetivo</div>
+          <div>• Círculo azul: Tu ubicación GPS actual</div>
+          <div>• Línea verde: Tu ruta de caminata real</div>
+          <br />
+          <div>Estadísticas de Caminata:</div>
+          <div>• Segmentos del recorrido: <span id="mapWaypoints">0</span></div>
+          <div>
+            • Tiempo total de caminata: <span id="walkTime">0</span> min
+          </div>
+          <div>• Velocidad promedio: <span id="avgSpeed">0</span> km/h</div>
+        </div>
+
+        <div class="info journey-explanation">
+          <strong>Cómo Funciona el Recorrido:</strong><br />
+          1. Graba muestra de audio de 5s<br />
+          2. Las características del audio establecen el objetivo vía caos<br />
+          3. Camina al objetivo mientras GPS te rastrea<br />
+          4. Cuando estés cerca del objetivo, graba nueva muestra<br />
+          5. Repite para exploración continua<br /><br />
+          Tu entorno sónico se convierte en un algoritmo de navegación.
+        </div>
+      </div>
+    </div>
+
+    <!-- JavaScript Modules -->
+    <script src="js/variables.js"></script>
+    <script src="js/utils.js"></script>
+    <script src="js/levy-flight.js"></script>
+    <script src="js/mapping.js"></script>
+    <script src="js/audio.js"></script>
+    <script src="js/gps-navigation.js"></script>
+    <script src="js/app-state.js"></script>
+    <script src="js/target-generation.js"></script>
+    <script src="js/leaflet-map.js"></script>
+    <script src="js/main.js"></script>
+  </body>
+</html>
